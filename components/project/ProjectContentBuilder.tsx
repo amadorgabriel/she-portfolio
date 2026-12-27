@@ -1,8 +1,19 @@
-import type { ProjectContentBlock } from "@/types/sanity";
+"use client";
+
+import { useState } from "react";
+import type {
+  ProjectContentBlock,
+  ProjectImageBlock,
+  SanityGalleryImage,
+} from "@/types/sanity";
 import { ProjectGallery } from "@/components/ProjectGallery";
 import { RichText } from "@/components/RichText";
-import { ProjectBodyImage } from "@/components/project/ProjectBodyImage";
+import {
+  ProjectBodyImage,
+  hasProjectImageAsset,
+} from "@/components/project/ProjectBodyImage";
 import { ProjectBodyVideo } from "@/components/project/ProjectBodyVideo";
+import { ProjectMediaPreview } from "@/components/project/ProjectMediaPreview";
 import { cn } from "@/lib/utils";
 
 interface ProjectContentBuilderProps {
@@ -11,12 +22,60 @@ interface ProjectContentBuilderProps {
   className?: string;
 }
 
+function isProjectImageBlock(
+  block: ProjectContentBlock
+): block is ProjectImageBlock {
+  return block._type === "projectImage";
+}
+
+function toPreviewImage(block: ProjectImageBlock): SanityGalleryImage {
+  return {
+    ...block.image,
+    _type: "image",
+    _key: block._key,
+    alt: block.alt,
+    caption: block.caption,
+    asset: block.image.asset as SanityGalleryImage["asset"],
+  };
+}
+
 export function ProjectContentBuilder({
   blocks,
   projectTitle,
   className,
 }: ProjectContentBuilderProps) {
+  const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
+
   if (!blocks.length) return null;
+
+  const previewItems = blocks
+    .filter(isProjectImageBlock)
+    .filter((block) => hasProjectImageAsset(block.image))
+    .map(toPreviewImage);
+
+  const previewIndexByKey = new Map(
+    previewItems.map((item, index) => [item._key, index])
+  );
+
+  const openAt = (index: number) => {
+    setSelectedIndex(index);
+  };
+
+  const handlePrevious = () => {
+    if (selectedIndex !== null) {
+      setSelectedIndex(
+        selectedIndex === 0 ? previewItems.length - 1 : selectedIndex - 1
+      );
+    }
+  };
+
+  const handleNext = () => {
+    if (selectedIndex !== null) {
+      setSelectedIndex(
+        selectedIndex === previewItems.length - 1 ? 0 : selectedIndex + 1
+      );
+    }
+  };
 
   return (
     <div className={cn("space-y-0", className)}>
@@ -28,15 +87,22 @@ export function ProjectContentBuilder({
                 <RichText value={block.body} />
               </div>
             );
-          case "projectImage":
+          case "projectImage": {
+            const previewIndex = previewIndexByKey.get(block._key);
             return (
               <ProjectBodyImage
                 key={block._key}
                 image={block.image}
                 alt={block.alt}
                 caption={block.caption}
+                onOpen={
+                  previewIndex !== undefined
+                    ? () => openAt(previewIndex)
+                    : undefined
+                }
               />
             );
+          }
           case "projectVideo":
             return (
               <ProjectBodyVideo
@@ -61,6 +127,18 @@ export function ProjectContentBuilder({
             return null;
         }
       })}
+
+      {selectedIndex !== null && previewItems.length > 0 && (
+        <ProjectMediaPreview
+          key={selectedIndex}
+          items={previewItems}
+          projectTitle={projectTitle}
+          selectedIndex={selectedIndex}
+          onClose={() => setSelectedIndex(null)}
+          onPrevious={handlePrevious}
+          onNext={handleNext}
+        />
+      )}
     </div>
   );
 }
