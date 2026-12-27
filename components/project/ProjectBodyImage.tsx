@@ -1,3 +1,5 @@
+"use client";
+
 import Image from "next/image";
 import { urlFor } from "@/sanity/client";
 import type { SanityImage } from "@/types/sanity";
@@ -11,6 +13,12 @@ interface ProjectBodyImageProps {
   alt: string;
   caption?: string;
   className?: string;
+  onOpen?: () => void;
+}
+
+export function hasProjectImageAsset(image: SanityImage | undefined): boolean {
+  if (!image?.asset) return false;
+  return Boolean(image.asset._ref || (image.asset as { url?: string }).url);
 }
 
 function imageAspectRatio(image: SanityImage): number {
@@ -26,16 +34,25 @@ function bodyImageUrl(image: SanityImage): string {
   return urlFor(image).width(1400).format("webp").url();
 }
 
-export function ProjectBodyImage({ image, alt, caption, className }: ProjectBodyImageProps) {
-  if (!image?.asset?._ref && !(image.asset as { url?: string })?.url) return null;
+export function ProjectBodyImage({
+  image,
+  alt,
+  caption,
+  className,
+  onOpen,
+}: ProjectBodyImageProps) {
+  if (!hasProjectImageAsset(image)) return null;
 
   const ratio = imageAspectRatio(image);
 
   return (
     <figure className={cn("mb-12 w-full", className)}>
-      <div
-        className="relative w-full overflow-hidden bg-[var(--color-line)]"
+      <button
+        type="button"
+        onClick={onOpen}
+        className="relative block w-full overflow-hidden bg-[var(--color-line)] text-left"
         style={{ aspectRatio: String(ratio) }}
+        aria-label={alt || "Abrir imagem"}
       >
         <Image
           src={bodyImageUrl(image)}
@@ -46,7 +63,7 @@ export function ProjectBodyImage({ image, alt, caption, className }: ProjectBody
           placeholder="blur"
           blurDataURL={IMAGE_BLUR_DATA_URL}
         />
-      </div>
+      </button>
       {caption && (
         <figcaption className="mt-3 text-center text-sm text-[var(--color-muted)]">
           {caption}
