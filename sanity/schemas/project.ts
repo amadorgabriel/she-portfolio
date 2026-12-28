@@ -1,6 +1,7 @@
 import { defineType, defineField, defineArrayMember } from "sanity";
 import { orderRankField, orderRankOrdering } from "@sanity/orderable-document-list";
 import { slugifyFromTitle, validateSlugField } from "../lib/slug";
+import { ProjectContentBulkInput } from "../components/ProjectContentBulkInput";
 import { ProjectPreview } from "../components/ProjectPreview";
 
 export const project = defineType({
@@ -66,7 +67,7 @@ export const project = defineType({
       name: "content",
       title: "Conteúdo",
       description:
-        "Monte a página do projeto com blocos de texto, imagem, vídeo e galeria.",
+        "Monte a página do projeto com blocos de texto, imagem, vídeo e galeria. No gesto de Imagem, envie várias fotos de uma vez para criar vários blocos Imagem.",
       type: "array",
       of: [
         defineArrayMember({ type: "projectText" }),
@@ -74,6 +75,9 @@ export const project = defineType({
         defineArrayMember({ type: "projectVideo" }),
         defineArrayMember({ type: "projectGallery" }),
       ],
+      components: {
+        input: ProjectContentBulkInput,
+      },
       validation: (Rule) => Rule.required().min(1),
     }),
     defineField({
